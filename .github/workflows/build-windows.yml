@@ -1,0 +1,133 @@
+name: Build Windows executable
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt "pyinstaller>=6,<7"
+
+      - name: Collect Python package license files
+        shell: pwsh
+        run: |
+          $sitePackages = (python -c "import sysconfig; print(sysconfig.get_paths()['purelib'])").Trim()
+          $licenseOutput = "third-party\python-licenses"
+          New-Item -ItemType Directory -Path $licenseOutput -Force | Out-Null
+          Get-ChildItem -LiteralPath $sitePackages -Directory -Filter "*.dist-info" | ForEach-Object {
+            $licenseDirectory = Join-Path $_.FullName "licenses"
+            if (Test-Path -LiteralPath $licenseDirectory) {
+              Get-ChildItem -LiteralPath $licenseDirectory -File -Recurse | ForEach-Object {
+                $destinationName = "$($_.Directory.Parent.Name)-$($_.Name)"
+                Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $licenseOutput $destinationName) -Force
+              }
+            }
+          }
+
+      - name: Download and verify FFmpeg tools
+        shell: pwsh
+        run: |
+          $archiveUrl = "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip"
+          $archive = Join-Path $env:RUNNER_TEMP "ffmpeg-9.1-essentials_build.zip"
+          $extractDir = Join-Path $env:RUNNER_TEMP "ffmpeg-release-essentials"
+
+          Invoke-WebRequest -Uri $archiveUrl -OutFile $archive
+          $expectedHash = "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd"
+          $actualHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw "FFmpeg archive checksum mismatch." }
+
+          Expand-Archive -LiteralPath $archive -DestinationPath $extractDir -Force
+          $ffmpeg = Get-ChildItem -LiteralPath $extractDir -Filter ffmpeg.exe -File -Recurse | Select-Object -First 1
+          if (-not $ffmpeg) { throw "ffmpeg.exe was not found in the FFmpeg archive." }
+          $ffprobe = Join-Path $ffmpeg.DirectoryName "ffprobe.exe"
+          if (-not (Test-Path -LiteralPath $ffprobe)) { throw "ffprobe.exe was not found beside ffmpeg.exe." }
+
+          New-Item -ItemType Directory -Path bin -Force | Out-Null
+          Copy-Item -LiteralPath $ffmpeg.FullName -Destination bin\ffmpeg.exe -Force
+          Copy-Item -LiteralPath $ffprobe -Destination bin\ffprobe.exe -Force
+
+          New-Item -ItemType Directory -Path third-party -Force | Out-Null
+          & bin\ffmpeg.exe -version | Set-Content -Path "third-party\FFmpeg-Build-Info.txt"
+          & bin\ffmpeg.exe -buildconf | Add-Content -Path "third-party\FFmpeg-Build-Info.txt"
+
+          $ytdlpBase = "https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.08.19"
+          Invoke-WebRequest -Uri "$ytdlpBase/THIRD_PARTY_LICENSES.txt" -OutFile "third-party\yt-dlp-THIRD_PARTY_LICENSES.txt"
+          Invoke-WebRequest -Uri "$ytdlpBase/LICENSE" -OutFile "third-party\yt-dlp-LICENSE.txt"
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/spdx/license-list-data/main/text/GPL-3.0-or-later.txt" -OutFile "third-party\GPL-3.0.txt"
+
+      - name: Verify bundled tool versions
+        shell: pwsh
+        run: |
+          $ytdlpVersion = (& bin\yt-dlp.exe --version).Trim()
+          if ($LASTEXITCODE -ne 0 -or $ytdlpVersion -ne "2026.08.19") { throw "Bundled yt-dlp version does not match its license and source files." }
+          $ffmpegVersion = (& bin\ffmpeg.exe -version | Select-Object -First 1)
+          if ($LASTEXITCODE -ne 0 -or $ffmpegVersion -notmatch "ffmpeg version 9\.1") { throw "Downloaded FFmpeg version does not match the pinned source archive." }
+
+      - name: Check Python syntax
+        run: python -m compileall -q launcher.py app
+
+      - name: Build the standalone executable
+        shell: pwsh
+        run: >-
+          python -m PyInstaller --noconfirm --clean --onefile --noconsole
+          --name YTGrab
+          --add-data "app/static;app/static"
+          --add-data "userscript;userscript"
+          --add-data "LICENSE;."
+          --add-data "THIRD-PARTY-NOTICES.md;."
+          --add-data "third-party/yt-dlp-LICENSE.txt;third-party"
+          --add-data "third-party/yt-dlp-THIRD_PARTY_LICENSES.txt;third-party"
+          --add-data "third-party/GPL-3.0.txt;third-party"
+          --add-data "third-party/python-licenses;third-party/python-licenses"
+          --add-data "ytgrab-firefox.xpi;."
+          --add-binary "bin/yt-dlp.exe;bin"
+          --add-binary "bin/ffmpeg.exe;bin"
+          --add-binary "bin/ffprobe.exe;bin"
+          --hidden-import app.server
+          --hidden-import app.downloader
+          --collect-submodules uvicorn
+          launcher.py
+
+      - name: Verify the executable exists
+        run: if (!(Test-Path dist/YTGrab.exe)) { throw "Build did not produce dist/YTGrab.exe" }
+
+      - name: Upload Windows executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YTGrab-Windows-x64
+          path: dist/YTGrab.exe
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the Windows build
+        uses: actions/download-artifact@v4
+        with:
+          name: YTGrab-Windows-x64
+          path: dist
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist/YTGrab.exe

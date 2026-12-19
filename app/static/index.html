@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YTGrab — YouTube &amp; YouTube Music Downloader</title>
+  <link rel="stylesheet" href="/static/styles.css?v=12" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12" />
+            <path d="m7 11 5 5 5-5" />
+            <path d="M5 20h14" />
+          </svg>
+        </div>
+        <div>
+          <h1>YTGrab</h1>
+          <p class="subtitle">YouTube &amp; YouTube Music Downloader</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="toolStatus" class="status-pill status-pill-error hidden"></span>
+        <button id="stopServerBtn" class="btn btn-small btn-ghost" type="button" title="Close YTGrab">
+          Exit YTGrab
+        </button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <div id="userscriptNotice" class="userscript-banner">
+        <span>
+          <strong>Tip:</strong> Want a direct download button right on YouTube &amp; YouTube Music?
+          <a id="userscriptInstallLink" href="/userscript/ytgrab.user.js" class="banner-link" title="Install or update the YTGrab userscript">
+            Install the YTGrab userscript
+          </a>
+          with a userscript manager. See the README for setup instructions.
+        </span>
+      </div>
+
+      <section class="card url-card">
+        <form id="inspectForm" class="url-form">
+          <input
+            id="urlInput"
+            type="url"
+            placeholder="Paste a YouTube video, playlist, or YouTube Music URL…"
+            required
+            autocomplete="off"
+          />
+          <button id="inspectBtn" class="btn btn-primary" type="submit">Load URL</button>
+        </form>
+        <div id="inspectError" class="alert alert-error hidden"></div>
+        <div id="inspectLoading" class="loading-bar hidden">
+          <div class="spinner"></div>
+          <span>Fetching metadata from YouTube…</span>
+        </div>
+      </section>
+
+      <section id="mediaSection" class="card media-card hidden">
+        <div class="media-header">
+          <img id="mediaThumb" class="media-thumb" src="" alt="Thumbnail" />
+          <div class="media-meta">
+            <div class="media-badges">
+              <span id="mediaTypeBadge" class="badge">Video</span>
+              <span id="mediaDurationBadge" class="badge badge-muted"></span>
+            </div>
+            <h2 id="mediaTitle" class="media-title"></h2>
+            <p id="mediaUploader" class="media-uploader"></p>
+          </div>
+        </div>
+
+        <div class="mode-tabs" role="tablist">
+          <button id="tabVideo" class="mode-tab active" type="button" data-tab="video">
+            Video Download
+          </button>
+          <button id="tabAudio" class="mode-tab" type="button" data-tab="audio">
+            Music / Audio Download
+          </button>
+          <button id="tabPlaylistVideo" class="mode-tab" type="button" data-tab="playlist-video">
+            Playlist
+          </button>
+          <button id="tabPlaylistMusic" class="mode-tab" type="button" data-tab="playlist-music">
+            Playlist (Audio)
+          </button>
+        </div>
+
+        <div id="videoOptions" class="options-grid">
+          <label class="field">
+            <span>Resolution / Quality</span>
+            <select id="videoQuality">
+              <option value="best">Best Available</option>
+              <option value="2160">2160p (4K)</option>
+              <option value="1440">1440p (2K)</option>
+              <option value="1080">1080p (Full HD)</option>
+              <option value="720">720p (HD)</option>
+              <option value="480">480p</option>
+              <option value="360">360p</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Container Format</span>
+            <select id="videoContainer">
+              <option value="mp4">MP4 (Most Compatible)</option>
+              <option value="mkv">MKV (Matroska)</option>
+              <option value="webm">WEBM</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="audioOptions" class="options-grid hidden">
+          <label class="field">
+            <span>Music / Audio Format</span>
+            <select id="audioFormat">
+              <option value="opus">Opus (YouTube Native — Best Quality)</option>
+              <option value="m4a">M4A / AAC (YouTube Native)</option>
+              <option value="mp3">MP3 (Universal Compatibility)</option>
+            </select>
+          </label>
+          <label class="field" id="audioBitrateField">
+            <span>Audio Quality</span>
+            <select id="audioBitrate">
+              <option value="320">320 kbps (High)</option>
+              <option value="256">256 kbps</option>
+              <option value="192">192 kbps (Standard)</option>
+              <option value="128">128 kbps</option>
+              <option value="0">Best Variable (VBR)</option>
+            </select>
+          </label>
+          <div class="checkbox-row">
+            <label class="checkbox-label">
+              <input id="embedMetadata" type="checkbox" checked />
+              <span>Embed title, artist &amp; metadata tags</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="embedThumbnail" type="checkbox" checked />
+              <span>Embed cover art / thumbnail</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="cutSectionBox" class="cut-box">
+          <div class="cut-header">
+            <div class="cut-title-group">
+              <span class="cut-title">Cut Section (Optional)</span>
+              <span id="cutSummaryBadge" class="badge badge-muted">Full video</span>
+            </div>
+            <button id="clearCutBtn" class="btn btn-small btn-ghost" type="button">Reset to Full</button>
+          </div>
+
+          <div id="cutSliderWrap" class="cut-sliders hidden">
+            <div class="slider-row">
+              <span class="slider-label">Start</span>
+              <input id="startRange" type="range" min="0" max="100" value="0" />
+            </div>
+            <div class="slider-row">
+              <span class="slider-label">End</span>
+              <input id="endRange" type="range" min="0" max="100" value="100" />
+            </div>
+          </div>
+
+          <div class="cut-inputs">
+            <div class="field">
+              <span>Start Time (HH : MM : SS)</span>
+              <div class="hms-group">
+                <input id="startH" class="hms-input" type="number" min="0" max="99" value="0" aria-label="Start hours" />
+                <span class="hms-sep">:</span>
+                <input id="startM" class="hms-input" type="number" value="0" aria-label="Start minutes" />
+                <span class="hms-sep">:</span>
+                <input id="startS" class="hms-input" type="number" value="0" aria-label="Start seconds" />
+              </div>
+            </div>
+            <div class="field">
+              <span>End Time (HH : MM : SS)</span>
+              <div class="hms-group">
+                <input id="endH" class="hms-input" type="number" min="0" max="99" value="0" aria-label="End hours" />
+                <span class="hms-sep">:</span>
+                <input id="endM" class="hms-input" type="number" value="0" aria-label="End minutes" />
+                <span class="hms-sep">:</span>
+                <input id="endS" class="hms-input" type="number" value="0" aria-label="End seconds" />
+              </div>
+            </div>
+          </div>
+          <p id="cutErrorHint" class="cut-error hidden">End time must be after Start time.</p>
+        </div>
+
+        <div id="playlistBox" class="playlist-box hidden">
+          <div class="playlist-toolbar">
+            <div>
+              <strong>Playlist Videos</strong>
+              <span id="playlistSelectedCount" class="badge badge-muted">0 selected</span>
+            </div>
+            <div class="playlist-actions">
+              <input id="playlistFilter" type="search" placeholder="Filter videos…" />
+              <button id="selectAllBtn" class="btn btn-small btn-ghost" type="button">All</button>
+              <button id="deselectAllBtn" class="btn btn-small btn-ghost" type="button">None</button>
+              <button id="invertSelectionBtn" class="btn btn-small btn-ghost" type="button">Invert</button>
+            </div>
+          </div>
+          <div id="playlistEntries" class="playlist-entries"></div>
+        </div>
+
+        <div class="download-footer">
+          <button id="startDownloadBtn" class="btn btn-download" type="button">
+            Start Download
+          </button>
+        </div>
+      </section>
+
+      <section class="card folders-card">
+        <div class="folders-card-header">
+          <div>
+            <h3>Download Folders</h3>
+            <p class="folders-subtitle">Saved automatically. The highlighted folder is used for the current download.</p>
+          </div>
+          <span id="foldersSavedHint" class="saved-hint hidden">Saved</span>
+        </div>
+        <div class="folders-grid">
+          <div id="folderRowVideo" class="folder-row">
+            <div class="folder-row-head">
+              <span class="folder-row-title">Single Video Folder</span>
+              <span class="badge folder-active-badge hidden">Active</span>
+            </div>
+            <div class="folder-input-row">
+              <input id="videoDirInput" type="text" placeholder="Default downloads folder" />
+              <button class="btn btn-small btn-ghost folder-open-btn" type="button" data-key="video_dir">Open</button>
+            </div>
+          </div>
+          <div id="folderRowPlaylist" class="folder-row">
+            <div class="folder-row-head">
+              <span class="folder-row-title">Playlist Folder</span>
+              <span class="badge folder-active-badge hidden">Active</span>
+            </div>
+            <div class="folder-input-row">
+              <input id="playlistDirInput" type="text" placeholder="Default downloads folder" />
+              <button class="btn btn-small btn-ghost folder-open-btn" type="button" data-key="playlist_dir">Open</button>
+            </div>
+          </div>
+          <div id="folderRowMusic" class="folder-row">
+            <div class="folder-row-head">
+              <span class="folder-row-title">Music / Audio Folder</span>
+              <span class="badge folder-active-badge hidden">Active</span>
+            </div>
+            <div class="folder-input-row">
+              <input id="musicDirInput" type="text" placeholder="Default downloads folder" />
+              <button class="btn btn-small btn-ghost folder-open-btn" type="button" data-key="music_dir">Open</button>
+            </div>
+          </div>
+          <div id="folderRowPlaylistAudio" class="folder-row">
+            <div class="folder-row-head">
+              <span class="folder-row-title">Playlist (Audio) Folder</span>
+              <span class="badge folder-active-badge hidden">Active</span>
+            </div>
+            <div class="folder-input-row">
+              <input id="playlistAudioDirInput" type="text" placeholder="Default downloads folder" />
+              <button class="btn btn-small btn-ghost folder-open-btn" type="button" data-key="playlist_audio_dir">Open</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card queue-card">
+        <div class="queue-header">
+          <div class="queue-title-group">
+            <h3>Downloads</h3>
+            <span id="jobsCount" class="badge badge-muted">0</span>
+          </div>
+          <button id="clearJobsBtn" class="btn btn-small btn-ghost hidden" type="button">Clear All</button>
+        </div>
+        <div id="jobsList" class="jobs-list">
+          <p class="empty-state">No downloads yet. Open a link from your browser or paste a URL above.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js?v=14"></script>
+</body>
+</html>
