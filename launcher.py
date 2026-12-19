@@ -25,7 +25,7 @@ def is_server_up() -> bool:
         return False
 
 
-def start_server_detached() -> None:
+def start_server_detached() -> bool:
     if IS_FROZEN:
         command = [sys.executable, SERVER_MODE]
     else:
@@ -51,8 +51,9 @@ def start_server_detached() -> None:
 
     for _ in range(60):
         if is_server_up():
-            return
+            return True
         time.sleep(0.25)
+    return False
 
 
 def extract_target_url(argv: list[str]) -> str:
@@ -113,24 +114,6 @@ class DesktopBridge:
             self.window.destroy()
 
 
-def initialize_desktop_window(window, initial_url: str) -> None:
-    """Start the local service off the GUI thread, then load the app in-window."""
-    if not is_server_up():
-        start_server_detached()
-    try:
-        if is_server_up():
-            window.load_url(initial_url)
-        else:
-            window.load_html(
-                "<main style='font:16px Segoe UI, sans-serif;max-width:600px;margin:12vh auto;color:#222'>"
-                "<h1>YTGrab couldn't start</h1>"
-                "<p>The local download service did not start. Close this window and try again.</p></main>"
-            )
-    except Exception:
-        # The user may have closed the window while the service was starting.
-        pass
-
-
 def stop_server() -> None:
     request = urllib.request.Request(f"{APP_URL}/api/shutdown", data=b"{}", method="POST")
     try:
@@ -168,6 +151,18 @@ def main() -> None:
     if IS_FROZEN and os.name == "nt":
         register_protocol_handler()
 
+    if not is_server_up() and not start_server_detached():
+        if os.name == "nt":
+            ctypes.windll.user32.MessageBoxW(
+                None,
+                "The local YTGrab service did not start. Close this message and try again.",
+                "YTGrab could not start",
+                0x10,
+            )
+        if os.name == "nt" and mutex:
+            ctypes.WinDLL("kernel32", use_last_error=True).CloseHandle(mutex)
+        return
+
     try:
         import webview
 
@@ -177,17 +172,14 @@ def main() -> None:
             initial_url += f"?url={urllib.parse.quote(target, safe='')}"
         bridge.window = webview.create_window(
             "YTGrab",
-            html=(
-                "<main style='font:16px Segoe UI, sans-serif;max-width:600px;margin:12vh auto;color:#222'>"
-                "<h1>Starting YTGrab…</h1><p>Opening the desktop app.</p></main>"
-            ),
+            initial_url,
             js_api=bridge,
             width=1120,
             height=820,
             min_size=(760, 600),
             text_select=True,
         )
-        webview.start(initialize_desktop_window, (bridge.window, initial_url), gui="edgechromium", debug=False)
+        webview.start(gui="edgechromium", debug=False)
     except Exception as exc:
         stop_server()
         if not IS_FROZEN:
