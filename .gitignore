@@ -10,3 +10,7 @@ bin/ffmpeg.exe
 bin/ffprobe.exe
 third-party/*.tar.gz
 third-party/yt-dlp-*.txt
+setup.bat
+setup.ps1
+start-ytgrab.bat
+start-ytgrab.ps1

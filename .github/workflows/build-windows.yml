@@ -75,7 +75,7 @@ jobs:
           Invoke-WebRequest -Uri "$ytdlpBase/THIRD_PARTY_LICENSES.txt" -OutFile "third-party\yt-dlp-THIRD_PARTY_LICENSES.txt"
           Invoke-WebRequest -Uri "$ytdlpBase/LICENSE" -OutFile "third-party\yt-dlp-LICENSE.txt"
           Invoke-WebRequest -Uri "https://github.com/yt-dlp/yt-dlp/archive/refs/tags/2026.08.19.tar.gz" -OutFile "third-party\yt-dlp-source-2026.08.19.tar.gz"
-          Invoke-WebRequest -Uri "https://www.gnu.org/licenses/gpl-3.0.txt" -OutFile "third-party\GPL-3.0.txt"
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/spdx/license-list-data/main/text/GPL-3.0-or-later.txt" -OutFile "third-party\GPL-3.0.txt"
 
       - name: Verify bundled tool versions
         shell: pwsh
