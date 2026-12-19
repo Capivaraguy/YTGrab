@@ -4,7 +4,7 @@ YTGrab is a Windows-focused desktop app for loading YouTube videos, playlists, a
 
 ## Start YTGrab
 
-Download and extract `YTGrab-Windows-x64.zip` from the project's [GitHub Releases](https://github.com/Capivaraguy/YTGrab/releases), then run `YTGrab.exe`. The archive includes the license notices and source files for bundled tools. YTGrab registers its link handler the first time it starts.
+Download `YTGrab.exe` from the project's [GitHub Releases](https://github.com/Capivaraguy/YTGrab/releases) and run it. YTGrab registers its link handler the first time it starts.
 
 ## Optional: Add the button to YouTube
 
@@ -33,4 +33,4 @@ With YTGrab running, open your userscript manager’s dashboard and choose **Che
 - Set separate download folders and audio/video preferences.
 
 YTGrab currently uses a local app on your computer. The browser script passes it the current page URL; downloads stay on the computer running the app.
-YTGrab source code is licensed under **GPL-3.0-or-later**; see [LICENSE](LICENSE). The Windows release contains third-party tools under their own licenses. The workflow pins those tools and puts the corresponding notices and source archives beside the executable in the release ZIP; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+YTGrab source code is licensed under **GPL-3.0-or-later**; see [LICENSE](LICENSE). The Windows executable includes the tools' license notices. Their source links and license details are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
