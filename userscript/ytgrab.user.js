@@ -84,22 +84,10 @@
     return "Download with YTGrab";
   }
 
-  async function openApp(pageUrl) {
+  function openApp(pageUrl) {
     if (!pageUrl) return;
     const encoded = encodeURIComponent(pageUrl);
-    try {
-      const controller = new AbortController();
-      const t = setTimeout(() => controller.abort(), 400);
-      const res = await fetch(`${APP_BASE}/api/health`, { signal: controller.signal });
-      clearTimeout(t);
-      if (res.ok) {
-        window.open(`${APP_BASE}/?url=${encoded}`, "_blank");
-        return;
-      }
-    } catch {
-      // fallback to protocol handler
-    }
-    window.location.href = `ytgrab://open?url=${encoded}`;
+    window.open(`ytgrab://open?url=${encoded}`, "_blank", "noopener");
   }
 
   function findTarget() {

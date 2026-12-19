@@ -91,7 +91,7 @@ async function checkHealth() {
     const data = await res.json();
     const ok = data.tools && data.tools["yt-dlp"] && data.tools["ffmpeg"];
     state.serverRunning = true;
-    els.stopServerBtn.textContent = "Stop Server";
+    els.stopServerBtn.textContent = "Exit YTGrab";
     els.stopServerBtn.disabled = false;
     if (ok) {
       els.toolStatus.classList.add("hidden");
@@ -108,7 +108,7 @@ async function checkHealth() {
     return true;
   } catch {
     state.serverRunning = false;
-    els.stopServerBtn.textContent = "Start Server";
+    els.stopServerBtn.textContent = "Exit YTGrab";
     els.stopServerBtn.disabled = false;
     els.toolStatus.textContent = "Background server stopped";
     els.toolStatus.classList.remove("hidden");
@@ -837,27 +837,27 @@ checkHealth();
 loadSettings();
 refreshJobs();
 startPolling();
+setInterval(async () => {
+  try {
+    const response = await fetch("/api/pending-links", { cache: "no-store" });
+    if (!response.ok) return;
+    const data = await response.json();
+    const links = data.links || [];
+    if (!links.length) return;
+    if (window.pywebview?.api?.focus_window) {
+      await window.pywebview.api.focus_window();
+    }
+    for (const url of links) {
+      if (!url) continue;
+      els.urlInput.value = url;
+      await inspectUrl(url, false);
+    }
+  } catch {
+    // The desktop window may still be starting or closing.
+  }
+}, 700);
 
 els.stopServerBtn.addEventListener("click", async () => {
-  if (!state.serverRunning) {
-    els.stopServerBtn.disabled = true;
-    els.stopServerBtn.textContent = "Starting…";
-    window.location.href = "ytgrab://start-silent";
-
-    for (let i = 0; i < 20; i++) {
-      await new Promise((r) => setTimeout(r, 400));
-      if (await checkHealth()) {
-        await loadSettings();
-        await refreshJobs();
-        startPolling();
-        return;
-      }
-    }
-    els.stopServerBtn.disabled = false;
-    els.stopServerBtn.textContent = "Start Server";
-    return;
-  }
-
   try {
     const res = await fetch("/api/jobs");
     const data = await res.json();
@@ -872,18 +872,17 @@ els.stopServerBtn.addEventListener("click", async () => {
   }
 
   els.stopServerBtn.disabled = true;
-  els.stopServerBtn.textContent = "Stopping…";
+  els.stopServerBtn.textContent = "Closing…";
   if (pollTimer) clearInterval(pollTimer);
   try {
-    await fetch("/api/shutdown", { method: "POST" });
+    if (window.pywebview?.api?.close_app) {
+      await window.pywebview.api.close_app();
+    } else {
+      await fetch("/api/shutdown", { method: "POST" });
+    }
   } catch {
-    // server may close connection immediately
+    // The desktop window may close immediately.
   }
-  state.serverRunning = false;
-  els.toolStatus.textContent = "Background server stopped";
-  els.toolStatus.classList.remove("hidden");
-  els.stopServerBtn.textContent = "Start Server";
-  els.stopServerBtn.disabled = false;
 });
 
 // Auto-load ?url=... passed from a browser integration or ytgrab:// launcher
