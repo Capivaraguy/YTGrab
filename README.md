@@ -6,6 +6,8 @@ YTGrab is a Windows-focused desktop app for loading YouTube videos, playlists, a
 
 Download `YTGrab.exe` from the project's [GitHub Releases](https://github.com/Capivaraguy/YTGrab/releases) and run it. YTGrab opens in its own desktop window and registers its YouTube link handler the first time it starts.
 
+The desktop window requires the Microsoft Edge WebView2 Runtime, which is present on most current Windows installations.
+
 ## Optional: Add the button to YouTube
 
 You need a userscript manager in your browser. The manager is a small browser add-on that lets you install scripts such as YTGrab’s.

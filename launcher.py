@@ -6,7 +6,6 @@ import os
 import subprocess
 import sys
 import time
-import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -114,6 +113,24 @@ class DesktopBridge:
             self.window.destroy()
 
 
+def initialize_desktop_window(window, initial_url: str) -> None:
+    """Start the local service off the GUI thread, then load the app in-window."""
+    if not is_server_up():
+        start_server_detached()
+    try:
+        if is_server_up():
+            window.load_url(initial_url)
+        else:
+            window.load_html(
+                "<main style='font:16px Segoe UI, sans-serif;max-width:600px;margin:12vh auto;color:#222'>"
+                "<h1>YTGrab couldn't start</h1>"
+                "<p>The local download service did not start. Close this window and try again.</p></main>"
+            )
+    except Exception:
+        # The user may have closed the window while the service was starting.
+        pass
+
+
 def stop_server() -> None:
     request = urllib.request.Request(f"{APP_URL}/api/shutdown", data=b"{}", method="POST")
     try:
@@ -151,9 +168,6 @@ def main() -> None:
     if IS_FROZEN and os.name == "nt":
         register_protocol_handler()
 
-    if not is_server_up():
-        start_server_detached()
-
     try:
         import webview
 
@@ -163,14 +177,17 @@ def main() -> None:
             initial_url += f"?url={urllib.parse.quote(target, safe='')}"
         bridge.window = webview.create_window(
             "YTGrab",
-            initial_url,
+            html=(
+                "<main style='font:16px Segoe UI, sans-serif;max-width:600px;margin:12vh auto;color:#222'>"
+                "<h1>Starting YTGrab…</h1><p>Opening the desktop app.</p></main>"
+            ),
             js_api=bridge,
             width=1120,
             height=820,
             min_size=(760, 600),
             text_select=True,
         )
-        webview.start(debug=False)
+        webview.start(initialize_desktop_window, (bridge.window, initial_url), gui="edgechromium", debug=False)
     except Exception as exc:
         stop_server()
         if not IS_FROZEN:
