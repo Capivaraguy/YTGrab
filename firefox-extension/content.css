@@ -1,0 +1,48 @@
+.ytgrab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  height: 36px;
+  margin-left: 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff3b5c, #ff6a55);
+  color: #ffffff !important;
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none !important;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(255, 59, 92, 0.35);
+  transition: transform 0.12s ease, filter 0.12s ease;
+  z-index: 9999;
+  flex-shrink: 0;
+}
+
+.ytgrab-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.ytgrab-btn svg {
+  flex-shrink: 0;
+}
+
+.ytgrab-floating {
+  position: fixed;
+  right: 18px;
+  bottom: 86px;
+  z-index: 99999;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.ytgrab-extension-playlist-row {
+  display: flex;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.ytgrab-extension-playlist-row .ytgrab-btn {
+  margin-left: 0;
+  flex: 0 0 auto;
+}
