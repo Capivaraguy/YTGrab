@@ -100,10 +100,7 @@ jobs:
           --add-binary "bin/ffprobe.exe;bin"
           --hidden-import app.server
           --hidden-import app.downloader
-          --hidden-import clr_loader
-          --hidden-import pythonnet
           --collect-submodules uvicorn
-          --collect-all webview
           launcher.py
 
       - name: Verify the executable exists

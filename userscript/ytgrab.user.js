@@ -87,7 +87,7 @@
   function openApp(pageUrl) {
     if (!pageUrl) return;
     const encoded = encodeURIComponent(pageUrl);
-    window.open(`ytgrab://open?url=${encoded}`, "_blank", "noopener");
+    window.open(`http://127.0.0.1:8766/?url=${encoded}`, "_blank", "noopener");
   }
 
   function findTarget() {
@@ -188,7 +188,7 @@
       });
     }
 
-    const nextHref = `ytgrab://open?url=${encodeURIComponent(targetUrl)}`;
+    const nextHref = `http://127.0.0.1:8766/?url=${encodeURIComponent(targetUrl)}`;
     if (btn.getAttribute("href") !== nextHref) {
       btn.setAttribute("href", nextHref);
     }
@@ -252,7 +252,7 @@
   setInterval(() => {
     const btn = document.getElementById(BTN_ID);
     const activeUrl = getTargetUrl();
-    if (location.href !== lastHref || (btn && activeUrl && btn.getAttribute("href") !== `ytgrab://open?url=${encodeURIComponent(activeUrl)}`) || (isTargetPage() && !btn)) {
+    if (location.href !== lastHref || (btn && activeUrl && btn.getAttribute("href") !== `http://127.0.0.1:8766/?url=${encodeURIComponent(activeUrl)}`) || (isTargetPage() && !btn)) {
       scheduleSync(3);
     }
   }, 1500);

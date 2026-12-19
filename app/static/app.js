@@ -837,25 +837,6 @@ checkHealth();
 loadSettings();
 refreshJobs();
 startPolling();
-setInterval(async () => {
-  try {
-    const response = await fetch("/api/pending-links", { cache: "no-store" });
-    if (!response.ok) return;
-    const data = await response.json();
-    const links = data.links || [];
-    if (!links.length) return;
-    if (window.pywebview?.api?.focus_window) {
-      await window.pywebview.api.focus_window();
-    }
-    for (const url of links) {
-      if (!url) continue;
-      els.urlInput.value = url;
-      await inspectUrl(url, false);
-    }
-  } catch {
-    // The desktop window may still be starting or closing.
-  }
-}, 700);
 
 els.stopServerBtn.addEventListener("click", async () => {
   try {
@@ -875,17 +856,13 @@ els.stopServerBtn.addEventListener("click", async () => {
   els.stopServerBtn.textContent = "Closing…";
   if (pollTimer) clearInterval(pollTimer);
   try {
-    if (window.pywebview?.api?.close_app) {
-      await window.pywebview.api.close_app();
-    } else {
-      await fetch("/api/shutdown", { method: "POST" });
-    }
+    await fetch("/api/shutdown", { method: "POST" });
   } catch {
     // The desktop window may close immediately.
   }
 });
 
-// Auto-load ?url=... passed from a browser integration or ytgrab:// launcher
+// Auto-load ?url=... passed from a browser integration or launcher
 const initialParams = new URLSearchParams(window.location.search);
 const initialUrl = initialParams.get("url");
 if (initialUrl) {

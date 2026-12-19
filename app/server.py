@@ -5,7 +5,6 @@ import os
 import subprocess
 import threading
 import time
-from collections import deque
 from pathlib import Path
 from typing import Any, Optional
 
@@ -122,8 +121,6 @@ async def protect_local_api(request: Request, call_next):
     return await call_next(request)
 
 manager = DownloadManager()
-pending_app_links: deque[Optional[str]] = deque(maxlen=32)
-pending_app_links_lock = threading.Lock()
 
 
 class PlaylistItemPayload(BaseModel):
@@ -153,10 +150,6 @@ class DownloadPayload(BaseModel):
 
 class OpenFolderPayload(BaseModel):
     path: Optional[str] = None
-
-
-class OpenLinkPayload(BaseModel):
-    url: Optional[str] = None
 
 
 class SettingsPayload(BaseModel):
@@ -196,24 +189,6 @@ def health() -> dict:
         "tools": tools,
         "default_download_dir": str(DEFAULT_DOWNLOAD_DIR),
     }
-
-
-@app.post("/api/open-link")
-def api_open_link(payload: OpenLinkPayload) -> dict[str, bool]:
-    url = (payload.url or "").strip()
-    if url and (len(url) > 4096 or not url.startswith(("https://", "http://"))):
-        raise HTTPException(status_code=400, detail="A valid web URL is required.")
-    with pending_app_links_lock:
-        pending_app_links.append(url or None)
-    return {"ok": True}
-
-
-@app.get("/api/pending-links")
-def api_pending_links() -> dict[str, list[Optional[str]]]:
-    with pending_app_links_lock:
-        links = list(pending_app_links)
-        pending_app_links.clear()
-    return {"links": links}
 
 
 @app.get("/api/inspect")

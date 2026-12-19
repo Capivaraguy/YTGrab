@@ -1,12 +1,10 @@
 # YTGrab
 
-YTGrab is a Windows-focused desktop app for loading YouTube videos, playlists, and YouTube Music pages, then choosing what to download. The optional userscript adds a **Download with YTGrab** button to supported pages. It only sends the page link to the app; the app does the actual downloading.
+YTGrab is a Windows-focused app for loading YouTube videos, playlists, and YouTube Music pages, then choosing what to download. It runs a local service and opens the interface in your normal web browser. The optional userscript adds a **Download with YTGrab** button to supported pages.
 
 ## Start YTGrab
 
-Download `YTGrab.exe` from the project's [GitHub Releases](https://github.com/Capivaraguy/YTGrab/releases) and run it. YTGrab opens in its own desktop window and registers its YouTube link handler the first time it starts.
-
-The desktop window requires the Microsoft Edge WebView2 Runtime, which is present on most current Windows installations.
+Download `YTGrab.exe` from the project's [GitHub Releases](https://github.com/Capivaraguy/YTGrab/releases) and run it. YTGrab starts its local service and opens the app in your default web browser at `http://127.0.0.1:8766`.
 
 ## Optional: Add the button to YouTube
 
@@ -18,7 +16,7 @@ You need a userscript manager in your browser. The manager is a small browser ad
 4. Start YTGrab, then reload a YouTube video, playlist, or YouTube Music page.
 5. Click **Download with YTGrab** or **Download Playlist** under the page’s header.
 
-The script is a link between the browser page and the desktop app. It does not download anything on its own. If the app is stopped, the button uses the `ytgrab://` handler registered the first time YTGrab starts to open it.
+The script sends the page link to YTGrab in your browser. Start YTGrab before using the button; it does not download anything on its own.
 
 If clicking **Raw** only displays the script's code, right-click **Raw**, copy its link address, and paste that address into your userscript manager's install-from-URL or import screen.
 
@@ -34,5 +32,5 @@ With YTGrab running, open your userscript manager’s dashboard and choose **Che
 - Trim a video or song by start and end times.
 - Set separate download folders and audio/video preferences.
 
-The userscript runs in your browser and passes the current page link to the desktop app. Downloads stay on the computer running YTGrab.
+The userscript runs in your browser and opens the current page in YTGrab. Downloads stay on the computer running YTGrab.
 YTGrab source code is licensed under **GPL-3.0-or-later**; see [LICENSE](LICENSE). The Windows executable includes the tools' license notices. Their source links and license details are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
