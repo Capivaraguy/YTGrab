@@ -15,9 +15,9 @@ from the FFmpeg project. The build uses the pinned 9.1 release asset.
 
 ## yt-dlp
 
-The Windows release includes yt-dlp 2026.08.19. Its PyInstaller executable
+The Windows release includes yt-dlp 2026.12.12. Its PyInstaller executable
 includes GPLv3-or-later components. Its matching source is available from the
-[2026.08.19 source tag](https://github.com/yt-dlp/yt-dlp/tree/2026.08.19).
+[2026.12.12 source tag](https://github.com/yt-dlp/yt-dlp/tree/2026.12.12).
 yt-dlp's own license and third-party component licenses are bundled in the
 executable and downloaded by the build workflow from that same tag.
 

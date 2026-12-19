@@ -65,7 +65,7 @@ jobs:
           & bin\ffmpeg.exe -version | Set-Content -Path "third-party\FFmpeg-Build-Info.txt"
           & bin\ffmpeg.exe -buildconf | Add-Content -Path "third-party\FFmpeg-Build-Info.txt"
 
-          $ytdlpBase = "https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.08.19"
+          $ytdlpBase = "https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.12.12"
           Invoke-WebRequest -Uri "$ytdlpBase/THIRD_PARTY_LICENSES.txt" -OutFile "third-party\yt-dlp-THIRD_PARTY_LICENSES.txt"
           Invoke-WebRequest -Uri "$ytdlpBase/LICENSE" -OutFile "third-party\yt-dlp-LICENSE.txt"
           Invoke-WebRequest -Uri "https://raw.githubusercontent.com/spdx/license-list-data/main/text/GPL-3.0-or-later.txt" -OutFile "third-party\GPL-3.0.txt"
@@ -74,7 +74,9 @@ jobs:
         shell: pwsh
         run: |
           $ytdlpVersion = (& bin\yt-dlp.exe --version).Trim()
-          if ($LASTEXITCODE -ne 0 -or $ytdlpVersion -ne "2026.08.19") { throw "Bundled yt-dlp version does not match its license and source files." }
+          if ($LASTEXITCODE -ne 0 -or $ytdlpVersion -ne "2026.12.12") { throw "Bundled yt-dlp version does not match its license and source files." }
+          $ytdlpHash = (Get-FileHash -LiteralPath "bin\yt-dlp.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($ytdlpHash -ne "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6") { throw "Bundled yt-dlp checksum does not match the pinned upstream release." }
           $ffmpegVersion = (& bin\ffmpeg.exe -version | Select-Object -First 1)
           if ($LASTEXITCODE -ne 0 -or $ffmpegVersion -notmatch "ffmpeg version 9\.1") { throw "Downloaded FFmpeg version does not match the pinned source archive." }
 
